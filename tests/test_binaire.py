@@ -69,7 +69,12 @@ def test_encodage_vide_contient_deux_compteurs():
     assert encoder_triangles([], []) == b"\x00" * 8
 
 
-def test_encodage_refuse_un_indice_invalide():
-    """Refuser un triangle qui cite un point absent."""
+@pytest.mark.parametrize(
+    "triangles",
+    [[(0, 1, 5)], [(-1, 1, 2)], [(0, 1)], [(0, 1, 2, 0)]],
+    ids=["indice_trop_grand", "indice_negatif", "deux_sommets", "quatre_sommets"],
+)
+def test_encodage_refuse_un_triangle_invalide(triangles):
+    """Refuser un triangle qui cite un point absent ou n'a pas trois sommets."""
     with pytest.raises(ValueError):
-        encoder_triangles([(0, 0), (4, 0), (0, 3)], [(0, 1, 5)])
+        encoder_triangles([(0, 0), (4, 0), (0, 3)], triangles)

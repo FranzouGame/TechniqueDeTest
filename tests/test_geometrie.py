@@ -58,12 +58,46 @@ def test_points_non_triangulables_refuses(points):
     [
         ([(0, 0), (1, 0), (1, 1), (0, 1)], 2, 1),
         ([(0, 0), (4, 0), (0, 4), (1, 1)], 3, 8),
+        ([(0, 0), (1, 0), (2, 0), (3, 0), (1, 2)], 3, 3),
+        ([(0, 0), (1, 0), (2, 0), (3, 0), (1, -2)], 3, 3),
+        ([(0, 0), (0, 1), (0, 2), (5, 1)], 2, 5),
+        ([(0, 0), (2, 0), (2, 2), (0, 2), (1, 1)], 4, 4),
     ],
-    ids=["carre", "point_interieur"],
+    ids=[
+        "carre", "point_interieur", "alignes_puis_dessus", "alignes_puis_dessous",
+        "verticale_puis_droite", "centre_cocyclique",
+    ],
 )
 def test_plusieurs_triangles_couvrent_la_surface(points, nombre, aire):
     """Couvrir la surface du carré ou du triangle avec point intérieur."""
     verifier_triangles(points, trianguler(points), nombre, aire)
+
+
+def dans_le_cercle(a, b, c, d):
+    """Dire si d est strictement dans le cercle circonscrit de abc."""
+    if aire_double(a, b, c) < 0:
+        a, b = b, a
+    lignes = [
+        (p[0] - d[0], p[1] - d[1], (p[0] - d[0]) ** 2 + (p[1] - d[1]) ** 2)
+        for p in (a, b, c)
+    ]
+    (a1, a2, a3), (b1, b2, b3), (c1, c2, c3) = lignes
+    return (
+        a1 * (b2 * c3 - b3 * c2)
+        - a2 * (b1 * c3 - b3 * c1)
+        + a3 * (b1 * c2 - b2 * c1)
+    ) > 0
+
+
+def test_triangulation_respecte_delaunay():
+    """Aucun point ne doit être dans le cercle circonscrit d'un triangle."""
+    valeurs = random.Random(7).sample(range(2500), 60)
+    points = [divmod(valeur, 50) for valeur in valeurs]
+    for triangle in trianguler(points):
+        a, b, c = (points[i] for i in triangle)
+        for indice, d in enumerate(points):
+            if indice not in triangle:
+                assert not dans_le_cercle(a, b, c, d)
 
 
 def test_cent_points_ont_des_triangles_valides():
